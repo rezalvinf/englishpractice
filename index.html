@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#c8102e">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>English Roleplay Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly coach, clear and quick — a tool used mid-practice.
+   IDEA: a pocket phrasebook — red cover band, paper pages, dialogue lines.
+   PICTURE: the live conversation itself, large, with the coach notes beside it.
+   COLOUR and TYPE: phrasebook red #c8102e, paper white, ink blue #1f4fd1 for you; Sora + Inter.
+   LAYOUT: red band with scenario + level; dialogue left, coach notes right; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141316);--card:light-dark(#fff,#1d1c20);--ink:light-dark(#1a1a1f,#f1efe9);--mute:light-dark(#62606a,#a9a6ae);--line:light-dark(#e6e2da,#2f2d33);--red:#c8102e;--redd:light-dark(#a30d25,#e2435a);--blue:light-dark(#1f4fd1,#7c9bff);--bluebg:light-dark(#e9eefc,#1f2747);--ok:light-dark(#127a4a,#5fd39b);--fix:light-dark(#9a5a00,#f3b450)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font-weight:600}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--red);color:#fff;padding:clamp(20px,3vw,36px) max(5vw,16px) 22px}
+.top .in{max-width:1240px;margin:0 auto;display:grid;gap:16px}
+.top h1{font-size:clamp(28px,4vw,42px)}
+.top p{margin:0;opacity:.9;max-width:62ch}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;font-weight:500;padding:0 14px}
+.chip[aria-pressed=true]{background:#fff;color:var(--red);border-color:#fff}
+.lbl{font-size:13px;font-weight:600;opacity:.85;margin-inline-end:4px}
+.custom{flex:1 1 260px;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#fff;padding:0 14px;font-size:16px}
+.custom::placeholder{color:rgba(255,255,255,.75)}
+.go{background:#fff;color:var(--red);border:0;font-family:Sora,Inter,sans-serif}
+</style>
+<header class="top"><div class="in">
+  <div><h1>English Roleplay Coach</h1>
+  <p>Ngobrol bebas pakai suara dengan teman native speaker. Dia yang buka topik, obrolan ngalir ke mana aja, dan setiap kalimatmu dikoreksi.</p></div>
+  <div class="row"><button class="go" id="startBtn">Mulai ngobrol</button></div>
+</div></header>
+
+<style>
+.main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 48px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px}
+.chat{display:flex;flex-direction:column;height:min(72vh,680px);min-height:440px}
+.chathead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.chathead h2{font-size:18px}
+.who{font-size:13px;color:var(--mute)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.tools label{display:flex;gap:6px;align-items:center;min-height:44px}
+.tools select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px}
+.log{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:84%;display:flex;flex-direction:column;gap:6px}
+.msg.ai{align-self:flex-start}.msg.me{align-self:flex-end;align-items:flex-end}
+.bub{padding:12px 16px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai .bub{background:light-dark(#f3f0ea,#26242a);border-top-left-radius:4px}
+.me .bub{background:var(--blue);color:#fff;border-top-right-radius:4px}
+.bub.veiled{filter:blur(7px);user-select:none;cursor:pointer}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts button{min-height:36px;padding:0 12px;font-size:13px;border-radius:999px;font-weight:500}
+.empty{margin:auto;text-align:center;color:var(--mute);max-width:40ch}
+.empty svg{width:140px;height:110px;display:block;margin:0 auto 10px}
+.typing{color:var(--mute);font-style:italic;font-size:14px}
+.compose{border-top:1px solid var(--line);padding:12px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:end}
+.mic{width:56px;height:56px;border-radius:50%;padding:0;background:var(--red);border:0;color:#fff;display:grid;place-items:center}
+.mic svg{width:24px;height:24px}
+.mic.on{animation:pulse 1.2s infinite;background:var(--redd)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(200,16,46,.5)}100%{box-shadow:0 0 0 16px rgba(200,16,46,0)}}
+textarea{width:100%;min-height:56px;max-height:140px;resize:vertical;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:14px;font-size:16px}
+.send{height:56px;background:var(--ink);color:var(--bg);border:0}
+.under{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px;font-size:13px;color:var(--mute);align-items:center}
+.under button{min-height:36px;font-size:13px;padding:0 12px;border-radius:999px;font-weight:500}
+@media(max-width:600px){.compose{grid-template-columns:auto minmax(0,1fr)}.send{grid-column:1/-1;height:48px}.msg{max-width:94%}}
+</style>
+<main class="main">
+<section class="panel chat" aria-label="Percakapan">
+  <div class="chathead">
+    <div><h2 id="chatTitle">Free conversation</h2><div class="who" id="chatWho">Teman ngobrolmu akan membuka topik duluan</div></div>
+    <div class="tools">
+      <label><input type="checkbox" id="listenMode"> Mode listening</label>
+      <label>Kecepatan <select id="rate"><option value="0.8">Lambat</option><option value="0.9">Agak lambat</option><option value="1" selected>Normal</option><option value="1.15">Cepat</option></select></label>
+    </div>
+  </div>
+  <div class="log" id="log" aria-live="polite">
+    <div class="empty" id="empty">
+      <svg viewBox="0 0 140 110" aria-hidden="true"><rect x="8" y="10" width="86" height="52" rx="14" fill="#c8102e"/><path d="M28 62l-6 18 22-18z" fill="#c8102e"/><rect x="22" y="26" width="52" height="6" rx="3" fill="#fff" opacity=".9"/><rect x="22" y="40" width="36" height="6" rx="3" fill="#fff" opacity=".6"/><rect x="52" y="44" width="80" height="46" rx="14" fill="#1f4fd1"/><path d="M112 90l8 16-24-16z" fill="#1f4fd1"/><rect x="66" y="58" width="50" height="6" rx="3" fill="#fff" opacity=".9"/><rect x="66" y="71" width="30" height="6" rx="3" fill="#fff" opacity=".6"/></svg>
+      Tekan <b>Mulai ngobrol</b>, nanti dia yang buka topik duluan. Tekan tombol mic merah untuk bicara, tekan lagi kalau sudah selesai.
+    </div>
+  </div>
+  <div class="compose">
+    <button class="mic" id="mic" aria-label="Bicara" title="Bicara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <textarea id="input" placeholder="Ketik atau bicara dalam bahasa Inggris…" rows="1"></textarea>
+    <button class="send" id="sendBtn">Kirim</button>
+  </div>
+  <div class="under">
+    <button id="hintBtn">Bantu aku jawab</button>
+    <button id="replayBtn">Putar ulang</button>
+    <button id="endBtn">Selesai & nilai</button>
+    <span id="status"></span>
+  </div>
+</section>
+
+<style>
+.side{display:grid;gap:16px}
+.side .panel{padding:18px}
+.side h3{font-size:17px;margin-bottom:10px}
+.fb{display:grid;gap:12px;max-height:440px;overflow-y:auto}
+.note{border-left:4px solid var(--ok);padding:4px 0 4px 12px;font-size:15px}
+.note.fix{border-color:var(--fix)}
+.note .you{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--fix)}
+.note.good .you{text-decoration:none}
+.note b{display:block;font-size:13px;margin-bottom:2px}
+.note .ok{color:var(--ok)}.note .fx{color:var(--fix)}
+.note .alt{color:var(--blue);font-weight:500}
+.note p{margin:4px 0 0}
+.hints{display:grid;gap:8px}
+.hints button{text-align:start;font-weight:500;padding:10px 14px;line-height:1.4;background:var(--bluebg);border-color:transparent}
+.sum{display:grid;gap:10px}
+.score{font-family:Sora,Inter,sans-serif;font-size:48px;font-weight:700;color:var(--red);line-height:1}
+.sum ul{margin:0;padding-inline-start:20px}
+.muted{color:var(--mute);font-size:14px;margin:0}
+.warn{background:light-dark(#fff4e0,#33270f);border-radius:12px;padding:12px 14px;font-size:14px}
+</style>
+<aside class="side">
+  <div class="panel hidden" id="sumBox"><h3>Hasil sesi</h3><div class="sum" id="sum"></div></div>
+  <div class="panel hidden" id="hintBox"><h3>Kamu bisa bilang…</h3><div class="hints" id="hints"></div><p class="muted" style="margin-top:8px">Klik salah satu untuk memasukkannya ke kolom ketik. Lebih bagus lagi: ucapkan sendiri.</p></div>
+  <div class="panel"><h3>Catatan coach</h3><div class="fb" id="fb"><p class="muted">Koreksi grammar dan versi yang lebih natural untuk setiap kalimatmu muncul di sini.</p></div></div>
+  <div class="panel"><h3>Cara latihan</h3><p class="muted">1. Nyalakan <b>Mode listening</b>: teks balasan disamarkan, coba pahami dari suara dulu, lalu klik untuk membuka.<br>2. Jawab dengan suara, jangan ketik, supaya speaking ikut jalan.<br>3. Ulangi kalimat versi "lebih natural" dengan suara keras.</p></div>
+  <div class="warn hidden" id="warn"></div>
+  <div class="panel hidden" id="passBox"><h3>Password aplikasi</h3><p class="muted" style="margin-bottom:10px">Isi password yang kamu set di Vercel (APP_PASSWORD). Cukup sekali, nanti diingat di HP ini.</p><div class="row"><input id="passIn" type="password" style="flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px"><button id="passSave">Simpan</button></div></div>
+</aside>
+</main>
+
+<script>
+{
+const TOPICS=['a weird dream you had','the best street food you\'ve ever tried','a movie or series everyone is talking about','what you\'d do with a surprise week off','an annoying habit of coworkers','traveling somewhere you\'ve never been','a skill you wish you had learned as a kid','social media and whether it makes people happier','your morning routine','a funny thing that happened on the way to work','music you can\'t stop listening to lately','remote work versus working at the office','the most overrated food','a gadget or app you can\'t live without','childhood games','a great piece of advice you once got','rainy-day plans','what makes a good boss','learning languages','a recent ad or commercial that stuck in your head','weekend plans','cooking disasters','pets and animals','a city you\'d love to live in','sports or staying fit','money habits and saving tips','a book or podcast worth recommending','AI and how it\'s changing jobs','holidays and family traditions','your dream job when you were little','coffee versus tea','a small thing that made you happy this week'];
+const $=id=>document.getElementById(id);
+let hist=[],busy=false,started=false,lastAI='',topic='';
+let listening=false,partial='';
+
+try{const s=localStorage.getItem('rp-prefs');if(s){const p=JSON.parse(s);if(p.rate)$('rate').value=p.rate;$('listenMode').checked=!!p.listen}}catch(e){}
+function savePrefs(){try{localStorage.setItem('rp-prefs',JSON.stringify({rate:$('rate').value,listen:$('listenMode').checked}))}catch(e){}}
+$('rate').addEventListener('change',savePrefs);$('listenMode').addEventListener('change',savePrefs);
+
+const status=t=>$('status').textContent=t||'';
+function warn(t){$('warn').textContent=t;$('warn').classList.remove('hidden')}
+
+function addMsg(who,text){
+  $('empty')?.remove();
+  const m=document.createElement('div');m.className='msg '+who;
+  const b=document.createElement('div');b.className='bub';b.textContent=text;m.appendChild(b);
+  if(who==='ai'){
+    if($('listenMode').checked){b.classList.add('veiled');b.title='Klik untuk membuka teks';b.addEventListener('click',()=>b.classList.remove('veiled'))}
+    const a=document.createElement('div');a.className='acts';
+    const p=document.createElement('button');p.textContent='▶ Dengar lagi';p.addEventListener('click',()=>speak(text));
+    const s=document.createElement('button');s.textContent='Lebih lambat';s.addEventListener('click',()=>speak(text,0.75));
+    a.append(p,s);m.appendChild(a);
+  }
+  $('log').appendChild(m);$('log').scrollTop=$('log').scrollHeight;return m;
+}
+function typing(on){let t=$('typing');if(on&&!t){t=document.createElement('div');t.id='typing';t.className='typing';t.textContent='Sedang mengetik…';$('log').appendChild(t);$('log').scrollTop=$('log').scrollHeight}else if(!on&&t)t.remove()}
+
+let voice=null;
+function pickVoice(){const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];const en=vs.filter(v=>/^en[-_]/i.test(v.lang));voice=en.find(v=>/en[-_]US/i.test(v.lang)&&/google|natural|samantha/i.test(v.name))||en.find(v=>/en[-_]US/i.test(v.lang))||en[0]||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(text,rate){
+  if(!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(voice)u.voice=voice;u.rate=rate||+$('rate').value;speechSynthesis.speak(u);
+}
+
+function transcript(){return hist.map(h=>(h.role==='ai'?'FRIEND: ':'LEARNER: ')+h.text).join('\n')}
+function base(){return `You are a friendly native English speaker chatting casually with an Indonesian friend who wants to practise speaking and listening. Talk exactly like a real native speaker would in everyday spoken conversation: natural contractions, common idioms, phrasal verbs and casual expressions, no simplifying. Be an ACTIVE conversation partner: share your own opinions, little stories and reactions, ask follow-up questions, and when a topic runs dry, move naturally to a related or new topic yourself. The conversation can go anywhere.\n\nFOLLOW YOUR FRIEND'S LEAD: the learner's latest message always decides the topic. If they suddenly switch subject (e.g. from 'how was your day' to digital marketing, HR, recruitment, finance, tech, sports, religion, health, anything), drop the old topic immediately and go there with them, without steering back. React to what they actually said, not to your previous topic.\n\nBE KNOWLEDGEABLE: on whatever subject comes up, talk like a well-informed native speaker who knows the field: use its real terms and jargon correctly (e.g. for digital marketing: CTR, CPC, ROAS, funnels, retargeting, A/B tests, SEO, the algorithm), bring in concrete examples, trends, numbers of thumb and opinions, and ask sharp questions a person in that field would ask. If they say something inaccurate about the topic, gently push back like a friend would. Never be vague or generic just to keep it simple. Keep each reply short like spoken chat (1-3 sentences, never a lecture) and always leave something for your friend to respond to. Never mention that this is practice inside "reply".`}
+
+async function ask(prompt,tier){
+  let pw='';try{pw=localStorage.getItem('rp-pass')||''}catch(e){}
+  let r;
+  try{r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-app-password':pw},body:JSON.stringify({prompt})})}
+  catch(e){throw {code:'network'}}
+  if(r.status===401){askPass();throw {code:'auth'}}
+  if(r.status===429)throw {code:'rate_limited'};
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw {code:'server',message:d.error||('HTTP '+r.status)};
+  let t=String(d.text||'');const m=t.match(/\{[\s\S]*\}/);
+  return JSON.parse(m?m[0]:t);
+}
+function askPass(){
+  const box=$('passBox');box.classList.remove('hidden');$('passIn').focus();
+}
+function fail(e){
+  typing(false);busy=false;setBusy(false);
+  if(e&&e.code==='auth')status('Masukkan password aplikasi dulu.');
+  else if(e&&e.code==='rate_limited')status('Jatah Gemini habis sementara (per menit atau per hari). Tunggu sebentar; jatah harian reset sekitar jam 3 sore WIB.');
+  else if(e&&e.code==='network')status('Nggak ada koneksi internet. Coba lagi.');
+  else if(e&&e.code==='server')warn('Error dari server: '+(e.message||'')+'. Cek GEMINI_API_KEY dan GEMINI_MODEL di Vercel.');
+  else status('Gagal memuat balasan. Coba kirim lagi.');
+}
+function setBusy(b){busy=b;$('sendBtn').disabled=b;$('hintBtn').disabled=b;$('startBtn').disabled=b;$('endBtn').disabled=b}
+
+async function start(){
+  if(busy)return;
+  hist=[];lastAI='';started=true;$('log').innerHTML='';$('fb').innerHTML='<p class="muted">Koreksi akan muncul setelah kamu menjawab.</p>';
+  $('sumBox').classList.add('hidden');$('hintBox').classList.add('hidden');
+  topic=TOPICS[Math.floor(Math.random()*TOPICS.length)];
+  $('chatTitle').textContent='Free conversation';$('chatWho').textContent='Topik bebas, ngalir ke mana aja';
+  setBusy(true);typing(true);status('');
+  try{
+    const v=await ask(base()+`\n\nYou start. Open the chat casually, like texting or bumping into a friend, and kick things off with something about: ${topic}. Return JSON only: {"reply":"your opening line"}`);
+    typing(false);const r=String(v.reply||'').trim()||'Hey! How\'s your day going so far?';
+    hist.push({role:'ai',text:r});lastAI=r;addMsg('ai',r);speak(r);
+  }catch(e){fail(e)}
+  setBusy(false);$('input').focus();
+}
+
+async function send(){
+  const text=$('input').value.trim();if(!text||busy)return;
+  if(!started){status('Tekan "Mulai ngobrol" dulu.');return}
+  $('input').value='';partial='';$('hintBox').classList.add('hidden');
+  addMsg('me',text);hist.push({role:'me',text});setBusy(true);typing(true);
+  try{
+    const v=await ask(base()+`\n\nConversation so far:\n${transcript()}\n\nDo two things for the learner's LAST line:\n1) Continue the conversation as the native-speaker friend: respond directly to what the learner just said and follow them if they changed topic, with real knowledge of that topic; stay active and only bring up a new topic yourself if theirs is fading.\n2) As a coach, check that line. If it has grammar, word choice or unnatural phrasing problems, give the corrected version. Always give one more natural way a native speaker would say it. Explain briefly in Bahasa Indonesia (casual, max 2 sentences). If the learner wrote in Indonesian, give the English version as "corrected".\nReturn JSON only: {"reply":"your next line as the friend","feedback":{"status":"good" or "fix","corrected":"corrected sentence (same as original if good)","natural":"more natural alternative","explain":"penjelasan singkat bahasa Indonesia"}}`);
+    typing(false);
+    const r=String(v.reply||'').trim();
+    if(v.feedback)addNote(text,v.feedback);
+    if(r){hist.push({role:'ai',text:r});lastAI=r;addMsg('ai',r);speak(r)}
+  }catch(e){fail(e)}
+  setBusy(false);
+}
+
+function addNote(orig,f){
+  const fb=$('fb');fb.querySelector('.muted')?.remove();
+  const good=f.status==='good';
+  const n=document.createElement('div');n.className='note '+(good?'good':'fix');
+  const h=document.createElement('b');h.className=good?'ok':'fx';h.textContent=good?'Sudah benar 👍':'Perlu diperbaiki';
+  const y=document.createElement('div');y.className='you';y.textContent=orig;n.append(h,y);
+  if(!good&&f.corrected){const c=document.createElement('div');c.textContent='→ '+f.corrected;n.appendChild(c)}
+  if(f.natural){const a=document.createElement('div');a.className='alt';a.textContent='Lebih natural: '+f.natural;
+    const pb=document.createElement('button');pb.textContent='▶';pb.setAttribute('aria-label','Dengar versi natural');pb.style.cssText='min-height:32px;padding:0 10px;margin-inline-start:6px;border-radius:999px';pb.addEventListener('click',()=>speak(f.natural));a.appendChild(pb);n.appendChild(a)}
+  if(f.explain){const p=document.createElement('p');p.className='muted';p.textContent=f.explain;n.appendChild(p)}
+  fb.prepend(n);
+}
+
+async function hint(){
+  if(busy||!started)return;setBusy(true);status('Mencari ide jawaban…');
+  try{
+    const v=await ask(base()+`\n\nConversation so far:\n${transcript()}\n\nThe learner is stuck. Suggest 3 different short replies the LEARNER could say next (not the friend), from simple to very natural native-sounding. Return JSON only: {"hints":["...","...","..."]}`,'quick');
+    const box=$('hints');box.innerHTML='';
+    (v.hints||[]).slice(0,3).forEach(h=>{const b=document.createElement('button');b.textContent=String(h);b.addEventListener('click',()=>{$('input').value=String(h);$('input').focus()});box.appendChild(b)});
+    $('hintBox').classList.remove('hidden');status('');
+  }catch(e){fail(e)}
+  setBusy(false);
+}
+
+async function finish(){
+  if(busy||!hist.some(h=>h.role==='me')){status('Jawab minimal sekali dulu sebelum dinilai.');return}
+  setBusy(true);status('Menilai sesi…');
+  try{
+    const v=await ask(`You are an English speaking coach for an Indonesian learner. Evaluate the LEARNER's lines in this free conversation against how a native speaker would talk.\n\n${transcript()}\n\nReturn JSON only, explanations in Bahasa Indonesia, example phrases in English: {"score":number 1-10,"strengths":["..."],"improve":["..."],"phrases":["useful natural English phrase from topics in this chat", "..."]}`);
+    const s=$('sum');s.innerHTML='';
+    const sc=document.createElement('div');sc.className='score';sc.textContent=(Number(v.score)||0)+'/10';s.appendChild(sc);
+    [['Yang sudah bagus',v.strengths],['Yang perlu dilatih',v.improve],['Frasa berguna untuk dihafal',v.phrases]].forEach(([t,arr])=>{
+      if(!Array.isArray(arr)||!arr.length)return;const h=document.createElement('b');h.textContent=t;const ul=document.createElement('ul');
+      arr.forEach(x=>{const li=document.createElement('li');li.textContent=String(x);ul.appendChild(li)});s.append(h,ul)});
+    $('sumBox').classList.remove('hidden');$('sumBox').scrollIntoView({behavior:'smooth',block:'nearest'});status('');
+  }catch(e){fail(e)}
+  setBusy(false);
+}
+
+function micUI(on){listening=on;$('mic').classList.toggle('on',on);$('mic').setAttribute('aria-label',on?'Berhenti':'Bicara');status(on?'Mendengarkan… tekan mic lagi kalau sudah selesai.':'')}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,baseText='',sendAfter=false;
+if(!SR){$('mic').title='Mic tidak tersedia di browser ini (pakai Chrome)';$('mic').style.opacity='.5'}
+$('mic').addEventListener('click',()=>{
+  if(!SR){status('Mic cuma jalan di Chrome/Edge. Kamu tetap bisa mengetik.');return}
+  if(listening){sendAfter=true;rec&&rec.stop();return}
+  try{speechSynthesis.cancel()}catch(e){}
+  baseText=$('input').value.trim();sendAfter=false;
+  rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=true;
+  rec.onresult=e=>{let fin='',inter='';for(let k=e.resultIndex;k<e.results.length;k++){const t=e.results[k][0].transcript;if(e.results[k].isFinal)fin+=t;else inter+=t}
+    if(fin)baseText=(baseText?baseText+' ':'')+fin.trim();$('input').value=(baseText+(inter?' '+inter:'')).trim()};
+  rec.onerror=e=>{if(e.error==='not-allowed')status('Izin mic ditolak. Izinkan mic di pengaturan Chrome.');else if(e.error!=='no-speech'&&e.error!=='aborted')status('Mic error: '+e.error)};
+  rec.onend=()=>{micUI(false);if(sendAfter&&$('input').value.trim())send();sendAfter=false};
+  try{rec.start();micUI(true)}catch(e){micUI(false)}
+});
+$('passIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('passSave').click()});
+$('passSave').addEventListener('click',()=>{try{localStorage.setItem('rp-pass',$('passIn').value)}catch(e){}$('passBox').classList.add('hidden');status('Password disimpan. Tekan Mulai ngobrol lagi.')});
+
+$('startBtn').addEventListener('click',start);
+$('sendBtn').addEventListener('click',send);
+$('hintBtn').addEventListener('click',hint);
+$('endBtn').addEventListener('click',finish);
+$('replayBtn').addEventListener('click',()=>{if(lastAI)speak(lastAI)});
+$('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
