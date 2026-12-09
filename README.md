@@ -13,7 +13,7 @@ Aplikasi latihan speaking & listening bahasa Inggris: ngobrol bebas pakai suara 
 |---|---|
 | `GEMINI_API_KEY` | API key dari Google AI Studio |
 | `APP_PASSWORD` | Password bebas, biar orang lain nggak bisa makai jatah Gemini kamu |
-| `GEMINI_MODEL` | (opsional) nama model, mis. `gemini-3.1-flash-lite`. Kalau salah atau kosong, server otomatis memilih model Flash-Lite yang tersedia. |
+| `GEMINI_MODEL` | (opsional) nama model, default `gemini-3.5-flash-lite`. Kalau salah atau kosong, server otomatis memilih model Flash-Lite yang tersedia. |
 
 Setelah mengubah environment variable, lakukan **Redeploy** di Vercel.
 
