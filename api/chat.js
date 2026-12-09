@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
   const prompt = String(body.prompt || '').slice(0, 30000);
   if (!prompt) return res.status(400).json({ error: 'prompt kosong' });
 
-  let model = cachedModel || process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
+  let model = cachedModel || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   try {
     let r = await callGemini(model, key, prompt);
     if (r.status === 404) {
