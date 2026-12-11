@@ -279,19 +279,33 @@ async function finish(){
 
 function micUI(on){listening=on;$('mic').classList.toggle('on',on);$('mic').setAttribute('aria-label',on?'Berhenti':'Bicara');status(on?'Mendengarkan… tekan mic lagi kalau sudah selesai.':'')}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,baseText='',sendAfter=false;
+let rec=null,baseText='',sendAfter=false,wantMic=false,seg='';
+// Android Chrome repeats and stacks words in continuous mode, so we listen one phrase
+// at a time (continuous=false) and restart automatically until the mic button is pressed again.
+const clean=t=>t.replace(/\s+/g,' ').trim().replace(/\b(\w+)(?:\s+\1\b){2,}/gi,'$1');
 if(!SR){$('mic').title='Mic tidak tersedia di browser ini (pakai Chrome)';$('mic').style.opacity='.5'}
+function commitSeg(){if(seg){baseText=clean((baseText?baseText+' ':'')+seg);seg=''}$('input').value=baseText}
+function listen(){
+  rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+  rec.onresult=e=>{
+    // one phrase per session: the newest result already holds the whole phrase so far
+    const r=e.results[e.results.length-1];seg=clean(r[0].transcript);
+    if(r.isFinal)commitSeg();else $('input').value=clean((baseText?baseText+' ':'')+seg);
+  };
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){wantMic=false;status('Izin mic ditolak. Izinkan mic di pengaturan Chrome.')}else if(e.error!=='no-speech'&&e.error!=='aborted')status('Mic error: '+e.error)};
+  rec.onend=()=>{
+    commitSeg();
+    if(wantMic){try{listen()}catch(e){wantMic=false}return}
+    micUI(false);if(sendAfter&&$('input').value.trim())send();sendAfter=false;
+  };
+  rec.start();
+}
 $('mic').addEventListener('click',()=>{
   if(!SR){status('Mic cuma jalan di Chrome/Edge. Kamu tetap bisa mengetik.');return}
-  if(listening){sendAfter=true;rec&&rec.stop();return}
+  if(listening){wantMic=false;sendAfter=true;try{rec&&rec.stop()}catch(e){}return}
   try{speechSynthesis.cancel()}catch(e){}
-  baseText=$('input').value.trim();sendAfter=false;
-  rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=true;
-  rec.onresult=e=>{let fin='',inter='';for(let k=e.resultIndex;k<e.results.length;k++){const t=e.results[k][0].transcript;if(e.results[k].isFinal)fin+=t;else inter+=t}
-    if(fin)baseText=(baseText?baseText+' ':'')+fin.trim();$('input').value=(baseText+(inter?' '+inter:'')).trim()};
-  rec.onerror=e=>{if(e.error==='not-allowed')status('Izin mic ditolak. Izinkan mic di pengaturan Chrome.');else if(e.error!=='no-speech'&&e.error!=='aborted')status('Mic error: '+e.error)};
-  rec.onend=()=>{micUI(false);if(sendAfter&&$('input').value.trim())send();sendAfter=false};
-  try{rec.start();micUI(true)}catch(e){micUI(false)}
+  baseText=$('input').value.trim();seg='';sendAfter=false;wantMic=true;
+  try{listen();micUI(true)}catch(e){wantMic=false;micUI(false)}
 });
 $('passIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('passSave').click()});
 $('passSave').addEventListener('click',()=>{try{localStorage.setItem('rp-pass',$('passIn').value)}catch(e){}$('passBox').classList.add('hidden');status('Password disimpan. Tekan Mulai ngobrol lagi.')});
